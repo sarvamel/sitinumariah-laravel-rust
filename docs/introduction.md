@@ -11,7 +11,7 @@
 | Crate | `sitinumariah-laravel` |
 | Repository | `sitinumariah-laravel-rust` |
 | Self-reference | `sitinumariah` |
-| Version | `0.1.0` |
+| Version | `0.1.1` |
 | Runtime | Rust `1.99`, edition 2024 |
 | Framework | `laravel-rust` `0.3.0` with the `database` feature |
 | Database | None; the provider registers an empty migration set |

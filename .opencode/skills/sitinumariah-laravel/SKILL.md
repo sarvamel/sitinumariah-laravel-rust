@@ -1,11 +1,11 @@
 ---
 name: sitinumariah-laravel
-description: Use when a Laravel for Rust application needs Indonesian cardinal number words (numariah) from integers or finite decimals with sitinumariah-laravel 0.1.0: spell an i64 amount, spell a decimal digit by digit after koma, or pass capitalization and locale options.
+description: Use when a Laravel for Rust application needs Indonesian cardinal number words (numariah) from integers or finite decimals with sitinumariah-laravel 0.1.1: spell an i64 amount, spell a decimal digit by digit after koma, or pass capitalization and locale options.
 ---
 
 # sitinumariah-laravel usage
 
-Package `sitinumariah-laravel` `0.1.0`, Rust `1.99`, edition 2024, `laravel-rust` `0.3.0`.
+Package `sitinumariah-laravel` `0.1.1`, Rust `1.99`, edition 2024, `laravel-rust` `0.3.0`.
 
 ## 1. Scope
 
