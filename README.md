@@ -14,7 +14,7 @@ signed integers and finite decimals as words. `numariah(100)` returns `Seratus`.
 
 | Field | Value |
 | --- | --- |
-| Version | `0.1.8` |
+| Version | `0.1.0` |
 | Runtime | Rust `1.99`, edition 2024 |
 | Framework | `laravel-rust` `0.3.0` with the `database` feature |
 | Database | None; the provider registers an empty migration set |

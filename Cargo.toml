@@ -1,6 +1,6 @@
 [package]
 name = "sitinumariah-laravel"
-version = "0.1.8"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Indonesian cardinal number spelling (numariah) for Laravel for Rust: signed integers and finite decimals as words."
