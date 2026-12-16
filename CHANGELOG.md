@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.1.0 - 2026-12-16
 
 ### Added
 
@@ -18,5 +18,5 @@ All notable changes to this project are documented here. The format follows
 - Logo asset set in `assets/`, consumer documentation in `docs/`, and a usage skill under
   `.opencode/skills/sitinumariah-laravel/`.
 
-This first implementation is not published yet. Publishing requires explicit operator
-confirmation of the exact crate and version (see `docs/releasing.md`).
+This is the first release of the crate. The version starts at 0.1.0 rather than carrying over
+the template version.
