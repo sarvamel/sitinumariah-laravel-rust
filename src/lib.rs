@@ -1,34 +1,26 @@
-//! A database-backed package template for Laravel for Rust.
+//! Indonesian cardinal number spelling (numariah) for
+//! [Laravel for Rust](https://crates.io/crates/laravel-rust).
 //!
-//! `EverythingServiceProvider` registers configuration, migrations, commands,
-//! routes, views, assets, scheduled tasks, and error handling. Copy this package
-//! when starting a new package, then replace the sample greeting, route, and
-//! `example_records` table.
+//! [`SitinumariahServiceProvider`] registers an empty migration set, and the conversion
+//! functions stay independent of the framework. Version 1 implements Indonesian only (`100`
+//! becomes `Seratus`); the locale option keeps the API ready for more languages.
 //!
 //! ```no_run
 //! use laravel::Application;
-//! use everything_laravel::EverythingServiceProvider;
+//! use sitinumariah_laravel::SitinumariahServiceProvider;
 //!
 //! let _app = Application::configure()
 //!     .with_providers(|providers| {
-//!         providers.add(EverythingServiceProvider);
+//!         providers.add(SitinumariahServiceProvider);
 //!     })
 //!     .create();
 //! ```
-//!
-//! See `docs/` and the repository README for the development environment.
 
-mod config;
-mod console;
 mod error;
-mod greeting;
-/// HTTP handlers exposed by the package.
-pub mod http;
-mod models;
 mod provider;
+mod support;
 
-pub use config::EverythingConfig;
-pub use error::EmptyName;
-pub use greeting::Greeting;
-pub use models::{ExampleRecord, ExampleRecordFactory};
-pub use provider::EverythingServiceProvider;
+pub use error::NumariahError;
+pub use provider::SitinumariahServiceProvider;
+pub use support::types::{NumariahLocale, NumariahOptions};
+pub use support::{numariah, numariah_desimal, numariah_desimal_with, numariah_with};

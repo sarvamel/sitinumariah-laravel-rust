@@ -1,251 +1,95 @@
 # Usage
 
-## Configuration
-
-Configuration sections are registered by the provider and read from the environment:
+## Functions
 
 ```rust
-#[derive(Clone, Debug, Section)]
-pub struct EverythingConfig {
-    #[env("EVERYTHING_GREETING", default = "Hello from everything")]
-    pub greeting: String,
-}
+pub fn numariah(value: i64) -> String;
+pub fn numariah_with(value: i64, options: NumariahOptions) -> String;
+pub fn numariah_desimal(value: f64) -> Result<String, NumariahError>;
+pub fn numariah_desimal_with(value: f64, options: NumariahOptions) -> Result<String, NumariahError>;
 ```
 
-Applications can override individual fields in `src/app.rs`:
+The convenience functions use `NumariahOptions::default()`: Indonesian output with the first
+letter capitalized. The `_with` functions take explicit options. Locale selection is available
+only through the `_with` functions.
 
 ```rust
-.with_config(|config, _| {
-    config.section_mut::<EverythingConfig>().greeting = "Hello".into();
-})
+use sitinumariah_laravel::{numariah, numariah_desimal};
+
+assert_eq!(numariah(100), "Seratus");
+assert_eq!(numariah(115), "Seratus lima belas");
+assert_eq!(numariah(1500000), "Satu juta lima ratus ribu");
+assert_eq!(numariah_desimal(1.05).unwrap(), "Satu koma nol lima");
 ```
 
-Prefer a package-specific environment prefix (`EVERYTHING_`, then your package's prefix) over
-generic names such as `GREETING`. Tests can override the environment without touching the shell:
+## Options
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `capitalize_first` | `true` | Uppercase the first letter of the whole output; every other letter stays lowercase |
+| `locale` | `NumariahLocale::Indonesian` | Language of the output words |
 
 ```rust
-common::configure()
-    .with_envs([("EVERYTHING_GREETING", "Hi from tests")])
-    .create()
+use sitinumariah_laravel::{NumariahOptions, numariah_with};
+
+let options = NumariahOptions {
+    capitalize_first: false,
+    ..NumariahOptions::default()
+};
+
+assert_eq!(numariah_with(100, options), "seratus");
+assert_eq!(numariah_with(-1000, options), "minus seribu");
 ```
 
-## Services
+Version 1 implements `NumariahLocale::Indonesian` only. The grouping core behind the functions
+is locale-independent, and each locale supplies its own provider (`src/support/locales/`), so a
+later locale adds one enum variant and one provider without changing these signatures.
 
-Register a singleton next to its type with `#[singleton]`. The function's arguments are resolved
-from the container, so it can take configuration sections and other services:
+## Integer rules
 
-```rust
-#[singleton]
-async fn greeting(config: Section<EverythingConfig>) -> laravel::Result<Greeting> {
-    Ok(Greeting::new(config.greeting.clone()))
-}
-```
+- The full `i64` range is covered and the conversion is infallible. `i64::MIN` is spelled
+  through its unsigned magnitude.
+- Groups of three digits take the scale words `ribu`, `juta`, `miliar`, `triliun`,
+  `kuadriliun`, and `kuantiliun`.
+- Irregular forms: 11 is `Sebelas`, 100 is `Seratus`, and a lone group of value 1 at the
+  thousand scale is `Seribu`. At every other scale, value 1 keeps `Satu` (`Satu juta`, never
+  `Sejuta`).
+- `0` is `Nol`; negatives take the prefix `Minus`. Words are joined with a single space.
 
-Handlers and commands then ask for `Inject<Greeting>`. Use `#[bind]` instead when every resolution
-should build a fresh value. See the Laravel for Rust container documentation for trait contracts
-and factory closures.
+Locked examples with default options include `0` → `Nol`, `999` →
+`Sembilan ratus sembilan puluh sembilan`, `1100` → `Seribu seratus`, and `1000000000000000000`
+→ `Satu kuantiliun`. The full table, including the `i64::MIN` and `i64::MAX` literals, is in
+`tests/numariah.rs` and in `MASTER_BUILD_SPECIFICATION.md`.
 
-## Commands
+## Decimal rules
 
-Commands declared with `#[command]` are registered by `app.discover(env!("CARGO_CRATE_NAME"))` in
-the provider:
-
-```rust
-#[command("everything:greet")]
-pub async fn greet(
-    #[arg(long)]
-    name: Option<String>,
-    greeting: Inject<Greeting>,
-    console: &mut Console,
-) -> laravel::Result<()> {
-    let message = greeting.for_name(name.as_deref())?;
-
-    console.line(message.as_str());
-
-    Ok(())
-}
-```
-
-Test them through the application:
-
-```rust
-app.command("everything:greet --name Taylor")
-    .await
-    .assert_successful()
-    .assert_output_contains("Hello from everything, Taylor!");
-```
-
-`app.command` splits shell-like quoting without invoking a shell. Use `app.command_args` when an
-argument must be passed exactly as written, such as an empty string.
-
-## Routes, views, and assets
-
-The provider registers routes, a view namespace, and package assets:
-
-```rust
-app.views()
-    .namespace("everything", laravel::embed!("resources/views"));
-
-app.routing()
-    .assets("everything", laravel::embed!("public"))
-    .web(|route| {
-        route.get("/everything", crate::http::greet);
-        route.get("/everything/{name}", crate::http::greet_name);
-    });
-```
-
-Read query-string input through a typed struct:
-
-```rust
-#[laravel::query]
-pub struct GreetQuery {
-    pub name: Option<String>,
-}
-```
-
-Render a namespaced view from a handler:
-
-```rust
-pub async fn greet(
-    Query(query): Query<GreetQuery>,
-    greeting: Inject<Greeting>,
-) -> laravel::Result<View> {
-    let message = greeting.for_name(query.name.as_deref())?;
-
-    Ok(view("everything::greeting", data! { greeting => message }))
-}
-```
-
-Reference an embedded asset in a template:
-
-```html
-<link rel="stylesheet" href="{{ vendor_asset("everything", "everything.css") }}">
-```
-
-Laravel serves it from `/vendor/everything/everything.css` and adds a content hash to the URL.
-`build.rs` watches the embedded directories so new files trigger a rebuild.
-
-## Scheduling
-
-Register scheduled tasks in the provider:
-
-```rust
-app.schedule()
-    .command("everything:greet")
-    .daily_at("08:00");
-```
-
-`schedule:list` shows the expression and next run time, and `schedule:work` runs the scheduler.
-Tasks can also use callbacks, jobs, frequency constraints, overlap locks, and lifecycle hooks. See
-the Laravel for Rust scheduling documentation for the full API.
+- Non-finite input (`NaN`, infinities) returns `NumariahError::NotFinite`.
+- A finite value whose integer part reaches 2^63 in absolute value returns
+  `NumariahError::OutOfRange`.
+- Fractional digits are spelled one by one after `koma`, read from the shortest decimal
+  representation of the `f64`: `2.675` becomes `Dua koma enam tujuh lima`.
+- The sign applies to the whole value: `-0.5` becomes `Minus nol koma lima`. Negative zero
+  becomes `Nol`.
+- Trailing fractional zeros do not survive an `f64` (`1.50` is `1.5`) and are not preserved.
 
 ## Errors
 
-Define a typed error with `thiserror` and `#[derive(Status)]`:
+| Variant | When | Caller action |
+| --- | --- | --- |
+| `NotFinite` | The `f64` is `NaN` or infinite | Reject or replace the input before spelling |
+| `OutOfRange` | The integer part reaches 2^63 in absolute value | Spell the integer part with `numariah` and handle the fraction separately, or reject |
 
-```rust
-#[derive(Debug, thiserror::Error, Status)]
-#[error("The greeting name can't be empty.")]
-#[status(422)]
-pub struct EmptyName;
-```
+## Limits
 
-A handler can return it through `laravel::Result`:
-
-```rust
-let message = greeting.for_name(query.name.as_deref())?;
-```
-
-The application maps the error to a `422` response. `app.errors().dont_report::<EmptyName>()` keeps
-expected validation-style failures out of the error reporter. Use `app.errors()` for custom
-rendering, reporting, and status mapping.
-
-## Models and factories
-
-Models map to a table and factories build test data:
-
-```rust
-#[model]
-pub struct ExampleRecord {
-    pub id: i64,
-    pub name: String,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
-}
-
-#[factory(ExampleRecord)]
-pub struct ExampleRecordFactory;
-
-impl ExampleRecordFactory {
-    fn definition(fake: &mut Faker) -> impl IntoCreate<ExampleRecord> {
-        create!(ExampleRecord {
-            name: fake.sentence(),
-        })
-    }
-}
-```
-
-Create and query records through the model:
-
-```rust
-let record = ExampleRecord::factory().create().await?;
-let count = ExampleRecord::query().count().await?;
-```
-
-`create!` fills generated keys, timestamps, and database defaults. `find_or_fail` returns a
-`ModelNotFound` error that Laravel turns into a `404`.
-
-## Migrations
-
-Place migrations in `database/migrations/`. The provider registers the directory and `build.rs`
-watches it, so adding a file triggers a rebuild.
-
-Each migration is a function that receives the current transaction:
-
-```rust
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
-    tx.schema()
-        .create("example_records", |table| {
-            table.id();
-            table.string("name");
-            table.timestamps();
-        })
-        .await
-}
-```
-
-Test-only host tables, such as `users`, live in `tests/database/migrations/` and are registered in
-`tests/common/mod.rs`. They are not part of the published package.
+No currency suffix, no locale other than Indonesian, no ordinal or fraction spelling, no text
+parsing, no integers wider than `i64`, and no all-caps mode in version 1. Callers append
+currency words and apply their own casing when they need them.
 
 ## Testing
 
-`tests/common/mod.rs` builds a fresh application per test and calls `refresh_database`. Local runs
-use SQLite in memory; setting `TEST_DATABASE_URL` switches to another database for the same test
-suite:
+Integration tests live in `tests/numariah.rs` (public contract) and `tests/template.rs`
+(provider boot). Run them with:
 
 ```sh
-TEST_DATABASE_URL=postgres://postgres:password@127.0.0.1:5433/package_test \
-    cargo test -p everything-laravel --all-targets --features postgres
-
-TEST_DATABASE_URL=mysql://root:password@127.0.0.1:3307/package_test \
-    cargo test -p everything-laravel --all-targets --features mysql
+cargo test -p sitinumariah-laravel --all-targets --features sqlite
 ```
-
-The user must be allowed to create databases because each test borrows its own copy.
-
-Use the application test helpers to exercise the package through HTTP and the console:
-
-```rust
-#[laravel::test(app = common::create)]
-async fn the_package_route_renders_its_view(app: Application) {
-    app.get("/everything")
-        .await
-        .assert_ok()
-        .assert_view_is("everything::greeting")
-        .assert_see("Hello from everything");
-}
-```
-
-`assert_view_is`, `assert_see`, `assert_error`, `assert_status`, `assert_header`, and the command
-assertions cover the template's examples. The template-initialization CI job copies the repository,
-runs `scripts/init-package.sh`, and runs the renamed test suite, so the script cannot silently rot.

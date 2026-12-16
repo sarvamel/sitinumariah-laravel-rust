@@ -1,7 +1,12 @@
-use laravel::errors::Status;
+use thiserror::Error;
 
-/// The greeting name was present but empty.
-#[derive(Debug, thiserror::Error, Status)]
-#[error("The greeting name can't be empty.")]
-#[status(422)]
-pub struct EmptyName;
+/// Errors returned when a decimal number cannot be spelled as words.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum NumariahError {
+    /// The value was not finite (`NaN` or an infinity).
+    #[error("number is not finite")]
+    NotFinite,
+    /// The integer part of the finite value does not fit the `i64` range.
+    #[error("number is out of range")]
+    OutOfRange,
+}
