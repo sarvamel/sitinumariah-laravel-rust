@@ -1,12 +1,12 @@
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 
-use everything_laravel::EverythingServiceProvider;
+use sitinumariah_laravel::SitinumariahServiceProvider;
 
 pub(crate) fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_providers(|providers| {
-            providers.add(EverythingServiceProvider);
+            providers.add(SitinumariahServiceProvider);
         })
         .with_routing(|routing, _| {
             routing.web(|route| {
@@ -16,7 +16,7 @@ pub(crate) fn configure() -> ApplicationBuilder {
 }
 
 async fn home() -> &'static str {
-    "everything playground"
+    "sitinumariah playground"
 }
 
 #[cfg(test)]
@@ -33,14 +33,6 @@ mod tests {
 
     #[laravel::test(app = create)]
     async fn the_home_route_responds(app: Application) {
-        app.get("/").await.assert_ok().assert_see("everything playground");
-    }
-
-    #[laravel::test(app = create)]
-    async fn the_package_route_is_registered(app: Application) {
-        app.get("/everything")
-            .await
-            .assert_ok()
-            .assert_see("Hello from everything");
+        app.get("/").await.assert_ok().assert_see("sitinumariah playground");
     }
 }

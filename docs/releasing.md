@@ -1,88 +1,39 @@
 # Releasing
 
-The repository supports two product paths. Choose one before the first release of your own package.
+This package takes the published-crate release path. The template-only path (`publish = false`)
+is not used, because this package was created bottom-up as a lower package for the ecosystem:
+consumers must be able to depend on a published version.
 
-## Template-only
+## Before tagging
 
-Use this path when the crate is private or when the repository only exists to be copied:
-
-1. Add `publish = false` to the `[package]` section of `Cargo.toml`. This prevents accidental
-   `cargo publish` uploads.
-2. Remove the `publish` job from `.github/workflows/release.yml`, or leave it disabled by keeping
-   the `PUBLISH_CRATE` repository variable unset.
-3. Remove the crates.io installation instructions from `docs/installation.md` and the publishing
-   section from `README.md`.
-4. Keep the release workflow if you still want GitHub releases for template versions; tag releases
-   as `vX.Y.Z` and describe the template changes in `CHANGELOG.md`.
-
-The template test, playground, docs, and CI jobs are still useful for a template-only repository.
-
-## Published crate
-
-This is the path the upstream `everything-laravel` sample uses. Publishing the sample keeps it
-installable while template users rename their copies.
-
-### Before tagging
-
-1. Choose the next semantic version. While the crate is `0.x`, a breaking change bumps the minor
-   version.
-2. Update `version` in `Cargo.toml` and add a `CHANGELOG.md` entry with the date.
-3. Review the dependency floor. The current requirement is `laravel-rust = "0.1.6"`; bump it only
-   after testing against the new release.
-4. Run the full checks:
+1. Bump `version` in `Cargo.toml` and add the matching entry to `CHANGELOG.md`.
+2. Run the full gate set and keep every result:
 
    ```sh
-   cargo fmt --all -- --check
-   cargo clippy --workspace --all-targets -- -D warnings
-   cargo test -p everything-laravel --all-targets --features sqlite
-   cargo test -p everything-laravel --doc --features sqlite
-   cargo test -p playground
-   RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p everything-laravel --features sqlite
-   cargo publish -p everything-laravel --dry-run --features sqlite
+   just ci
+   just ci-full
+   cargo package -p sitinumariah-laravel --features sqlite --list
    ```
 
-   Also run `just test-template`; with Docker available, run `just test-pg` and `just test-mysql`.
+   The package list must include `src/`, `database/migrations/`, `docs/`, `README.md`,
+   `LICENSE.md`, `CHANGELOG.md`, and `build.rs`, and must exclude `target/`, `.env`,
+   `playground/`, and `assets/`.
+3. Raise the `laravel-rust` floor only after testing against the new release.
+4. Stop and get explicit manual confirmation from the operator for the exact crate and version.
+   A passing dry run is a gate, never authorization to publish.
 
-5. Inspect `cargo package -p everything-laravel --list`. The archive must contain `src/`,
-   `database/migrations/`, `resources/views/`, `public/`, `docs/`, `README.md`, `LICENSE.md`,
-   `CHANGELOG.md`, and `build.rs`. It must not contain `target/`, `.env`, or `playground/`.
-6. Commit the version and changelog changes.
+## Tagging and automation
 
-### Tagging and automation
+Push a tag whose name is `vX.Y.Z` matching the `Cargo.toml` version. The Release workflow
+verifies the tag against `Cargo.toml`, then runs formatting, clippy, tests, and a publish dry
+run. The publish job runs only when the repository variable `PUBLISH_CRATE` is `true`, which an
+operator sets deliberately for a confirmed release.
 
-`.github/workflows/release.yml` runs when a `v*` tag is pushed. It verifies that the tag matches
-the `Cargo.toml` version, runs the tests and docs, creates a GitHub release, and optionally
-publishes to crates.io.
+A published crates.io version cannot be replaced. A correction is a new version.
 
-To enable crates.io publishing:
+## After publishing
 
-1. Add a repository secret named `CARGO_REGISTRY_TOKEN` with a crates.io API token that can publish
-   the crate.
-2. Add a repository variable named `PUBLISH_CRATE` with the value `true`.
-
-Without the variable, the workflow still creates the GitHub release and never uploads to
-crates.io. This is the safe default for forks and template copies.
-
-```sh
-git tag v0.2.0
-git push origin v0.2.0
-```
-
-A manual `cargo publish -p everything-laravel --features sqlite` works too. The `--features` flag is
-required because the crate has no default database driver; it enables a driver only for the
-verification build. It does not change what applications install.
-
-### After publishing
-
-- Check the crates.io page and docs.rs build. docs.rs uses the `sqlite` feature from
-  `[package.metadata.docs.rs]`.
-- Verify the install snippet in a clean application, including `laravel migrate`.
-- Keep the `CHANGELOG.md` entry and the Git tag in sync.
-
-## Versioning notes
-
-- `Cargo.lock` stays committed so the workspace resolves reproducibly.
-- The package uses a caret requirement for `laravel-rust`, so applications can use later compatible
-  `0.1.x` releases. Raise the floor deliberately.
-- The playground is `publish = false` and is not part of the crate archive.
-- Do not tag a version that has not passed the dry run; crates.io versions cannot be replaced.
+1. Verify the exact version resolves from the registry, for example with `cargo add
+   sitinumariah-laravel@X.Y.Z` in a scratch project or `cargo search` output.
+2. Remove any temporary local patch that pointed at this checkout.
+3. Consumers depend on the crate by name and version from that point on.

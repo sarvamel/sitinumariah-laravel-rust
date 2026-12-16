@@ -1,38 +1,35 @@
 # Introduction
 
-This repository is a working Laravel for Rust package and the environment used to develop it. It
-can be used in two ways:
+`sitinumariah-laravel` spells numbers as Indonesian cardinal words (numariah):
+`numariah(100)` returns `Seratus`, `numariah(1500000)` returns
+`Satu juta lima ratus ribu`, and `numariah_desimal(1.5)` returns `Satu koma lima`.
 
-- as a template: copy it, run `scripts/init-package.sh`, and replace the sample with your package;
-- as a published sample crate: `everything-laravel` is versioned, documented, and verified with
-  `cargo publish --dry-run`.
+## Status
 
-Both paths are supported. The repository keeps the published-crate setup because the sample is
-useful on its own, while template users can opt out as described in
-[Releasing](releasing.md).
+| Field | Value |
+| --- | --- |
+| Crate | `sitinumariah-laravel` |
+| Repository | `sitinumariah-laravel-rust` |
+| Self-reference | `sitinumariah` |
+| Version | `0.1.8` |
+| Runtime | Rust `1.99`, edition 2024 |
+| Framework | `laravel-rust` `0.3.0` with the `database` feature |
+| Database | None; the provider registers an empty migration set |
+| License | MIT |
 
-The project uses three names: the GitHub repository is `everything-laravel-rust`, the crate is
-`everything-laravel`, and the package refers to itself as `everything` in commands, environment
-variables, route and view namespaces, and type names.
+## Scope
 
-A package is a library crate that depends on `laravel-rust` and integrates through a service
-provider. The provider can register configuration, services, routes, middleware, views, assets,
-migrations, commands, scheduled tasks, and error handling. Applications install the crate and add
-the provider in `src/app.rs`.
+The package owns the Indonesian spelling rules for cardinal numbers, the shared three-digit
+grouping core, the decimal digit spelling, and the capitalization and locale options.
 
-The template keeps the database-backed pieces that almost every package needs:
+The package does not own currency words, other locales (version 1 implements Indonesian
+only), ordinals, fractions, text parsing, or any persistence. The full contract, including the
+search that produced this package shape, is in
+[`MASTER_BUILD_SPECIFICATION.md`](../MASTER_BUILD_SPECIFICATION.md).
 
-- a provider that registers migrations, routes, views, assets, commands, a schedule, and errors;
-- a typed configuration section read from environment variables;
-- a singleton service resolved through the container;
-- a discovered command with an option;
-- a model, factory, and migration;
-- a typed error with an HTTP status;
-- a test application with an isolated database per test on SQLite, PostgreSQL, or MySQL;
-- a playground application for real HTTP and browser checks;
-- CI that checks formatting, lints, docs, packaging, the playground, and a freshly initialized
-  template copy.
+## Reading order
 
-The sample `example_records` table, `Greeting` service, `/everything` route, and `everything:greet`
-command exist only to prove that the environment works end to end. Replace them with your package's
-domain.
+1. [Installation](installation.md) puts the crate in an application.
+2. [Usage](usage.md) documents the four functions, the options, and the errors.
+3. [Releasing](releasing.md) describes the published-crate release path.
+4. [Brand assets](brand/sitinumariah.md) record the logo construction.

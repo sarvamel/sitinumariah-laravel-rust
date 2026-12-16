@@ -1,71 +1,56 @@
 # Installation
 
-## In an application
+## Requirements
 
-Add the crate and register the provider:
+- Rust `1.99` or newer, edition 2024.
+- `laravel-rust` `0.3.0` in the application. This package does not select a database driver;
+  the application enables its own driver feature.
+
+## In an application
 
 ```toml
 [dependencies]
-everything-laravel = "0.2"
+sitinumariah-laravel = "0.1"
 ```
+
+Register the provider when the application runs package migrations:
 
 ```rust
 use laravel::Application;
+use sitinumariah_laravel::SitinumariahServiceProvider;
 
-Application::configure()
+let app = Application::configure()
     .with_providers(|providers| {
-        providers.add(everything_laravel::EverythingServiceProvider);
+        providers.add(SitinumariahServiceProvider);
     })
+    .create();
 ```
 
-Then run the application's migrations:
+The provider registers `database/migrations`, which contains no migration at this version.
+Code that only calls `numariah`, `numariah_with`, `numariah_desimal`, or
+`numariah_desimal_with` does not need the provider, because the functions are plain functions
+with no container registration.
 
-```sh
-laravel migrate
-```
-
-The package does not select a database driver. The application enables the driver it uses on its
-own `laravel-rust` dependency, such as `database-postgres` or `database-sqlite`.
-
-The package registers a route at `/everything`, a namespaced view (`everything::greeting`), and a
-stylesheet at `/vendor/everything/everything.css`. Remove or replace them when you replace the
-sample.
-
-## While developing the package
-
-Use a path dependency from the playground or another application:
+## From a local checkout
 
 ```toml
 [dependencies]
-everything-laravel = { path = "../everything-laravel-rust" }
+sitinumariah-laravel = { path = "../sitinumariah-laravel-rust" }
 ```
 
-To test a local checkout against an existing application that already depends on the registry
-version, use a temporary patch:
+Publishable manifests declare dependencies by crate name and version, never by path. A local
+path dependency or a temporary `[patch.crates-io]` block is for development only and is removed
+before commit and publish.
 
-```toml
-[patch.crates-io]
-everything-laravel = { path = "../everything-laravel-rust" }
-```
+## While developing the package
 
-Do not commit the patch unless the application is intentionally tracking the local checkout.
-
-## Starting from the template
-
-Copy the repository and initialize the names before writing your package:
+SQLite needs no Docker:
 
 ```sh
-cp -r everything-laravel-rust acme-laravel-rust
-cd acme-laravel-rust
-scripts/init-package.sh acme-laravel acme
+cargo test -p sitinumariah-laravel --all-targets --features sqlite
+just setup
+just serve
 ```
 
-The script updates the crate, library, provider, config type, command, environment prefix, routes,
-views, assets, tests, documentation, and CI. It refuses to run on an already initialized copy.
-See [Usage](usage.md) for the pieces it leaves in place.
-
-## Requirements
-
-- Rust 1.99 or newer.
-- A database for the playground; the package tests default to SQLite in memory.
-- Docker only for the PostgreSQL/MySQL test recipes and the playground database.
+`just setup` prepares the playground application under `playground/`. PostgreSQL and MySQL
+suites need the Docker services from `docker-compose.yml`.

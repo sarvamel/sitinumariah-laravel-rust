@@ -4,9 +4,11 @@ use laravel::auth::{Authenticatable, RememberToken};
 use laravel::foundation::{Application, ApplicationBuilder};
 use laravel::hash::PasswordHash;
 use laravel::model;
+
+laravel::db::migrations!(fn test_migrations = "tests/database/migrations");
 use laravel::time::Timestamp;
 
-use everything_laravel::EverythingServiceProvider;
+use sitinumariah_laravel::SitinumariahServiceProvider;
 
 /// A minimal authenticated subject for package tests.
 #[laravel::model::model]
@@ -28,13 +30,12 @@ pub fn configure() -> ApplicationBuilder {
     let builder = Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
-            providers.add(EverythingServiceProvider);
+            providers.add(SitinumariahServiceProvider);
         })
-        .with_migrations(laravel::db::migrations!("tests/database/migrations"))
+        .with_migrations(test_migrations())
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
-        .with_envs([("EVERYTHING_GREETING", "Hello from everything")])
         .refresh_database();
 
     // Local runs use SQLite in memory. CI sets TEST_DATABASE_URL to run the
