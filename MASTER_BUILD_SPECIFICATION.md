@@ -417,7 +417,7 @@ pristine template checkout. A passing dry run is a gate, not publish authorizati
    assets, and the example record and its migration.
 5. Implement the API contract and placement table above. Set the Cargo description to:
    `Indonesian cardinal number spelling (numariah) for Laravel for Rust: signed integers and finite decimals as words.`
-   Keywords: `numariah`, `indonesian`, `numbers`, `laravel`, `rust`.
+   Keywords: `terbilang`, `indonesian`, `numbers`, `laravel`, `rust`.
 6. Run the full gate set in the testing plan. Fix causes; do not weaken checks.
 7. Produce the five finishing artifacts before reporting completion: the logo set in `assets/`
    to the `manifesting-my-logo` DNA (520x200 canvas, dot at 260/47.75, foreground `#1F2A44`,

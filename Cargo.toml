@@ -1,13 +1,13 @@
 [package]
 name = "sitinumariah-laravel"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Indonesian cardinal number spelling (numariah) for Laravel for Rust: signed integers and finite decimals as words."
 license = "MIT"
 repository = "https://github.com/sarvamel/sitinumariah-laravel-rust"
 readme = "README.md"
-keywords = ["numariah", "indonesian", "numbers", "laravel", "rust"]
+keywords = ["terbilang", "indonesian", "numbers", "laravel", "rust"]
 categories = ["development-tools", "web-programming"]
 include = [
     "src/**",
